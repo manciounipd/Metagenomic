@@ -2,12 +2,24 @@
 
 Bash and R scripts that take paired-end shotgun metagenomic reads from raw FASTQ files to:
 
-- per-sample taxonomic profiles (MetaPhlAn 4), and
-- a dereplicated set of metagenome-assembled genomes (MAGs), with the coverage of each MAG in every sample.
+- a dereplicated set of metagenome-assembled genomes (MAGs), with the coverage of each MAG in every sample, and
+- per-sample taxonomic profiles (MetaPhlAn 4; optional, not used in the data descriptor below).
 
 Samples are not assembled one by one. They are grouped into small blocks of similar samples (using sourmash), and each block is co-assembled and binned separately. The MAGs from all blocks are then dereplicated together.
 
-The scripts were written for the Microboost project and run on a single Linux server. They are run by hand, in order; there is no workflow manager. Every bioinformatics tool runs from an Apptainer container. Script messages and some file names are in Italian.
+The scripts were written for the Microboost project and run on a single Linux server. They are run by hand, in order; there is no workflow manager. Every bioinformatics tool runs from an Apptainer container, built from the definition files in [`containers/`](containers). Script messages and some file names are in Italian.
+
+## Data descriptor
+
+These scripts produced the dataset described in the data descriptor of the longitudinal faecal metagenomes of 519 dairy cows (1,382 samples, 11 farms), submitted to *Scientific Data*.
+
+| | Where |
+|---|---|
+| Reads and high-quality MAGs | NCBI BioProject [PRJNA1581852](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1581852) |
+| Sample metadata, medium-quality MAGs, statistics, climate data | Zenodo, [10.5281/zenodo.25476346](https://doi.org/10.5281/zenodo.25476346) |
+| This code (all versions) | Zenodo, [10.5281/zenodo.25478410](https://doi.org/10.5281/zenodo.25478410) |
+
+Tool versions and non-default parameters are reported in the Methods of the article and in the definition files in [`containers/`](containers). GTDB-Tk (taxonomy) and MetaPresence (presence/absence) were run as single commands with the parameters given in the Methods, from `containers/gtdbtk.def` and `containers/metapresence.def`; there is no script for them in this repository.
 
 ## Workflow
 
@@ -15,7 +27,7 @@ The scripts were written for the Microboost project and run on a single Linux se
 flowchart TD
     raw["Raw FASTQ, several sequencing runs"] -->|"1 Organize"| merged["One R1/R2 pair per sample"]
     merged -->|"2 Clean: read filter, fastp, host removal"| clean["Clean reads"]
-    clean -->|"2 Clean/S7: MetaPhlAn 4"| tax["Taxonomic profiles"]
+    clean -.->|"2 Clean/S7: MetaPhlAn 4 (optional)"| tax["Taxonomic profiles"]
     clean -->|"3 Clust: sourmash, grouping"| blocks["Blocks of 5–10 similar samples"]
     blocks -->|"4 Coassembly: MEGAHIT, mapping, binning, Binette"| bins["Refined bins per block"]
     bins -->|"CheckM2, dRep in two rounds"| mags["Dereplicated MAGs"]
@@ -43,37 +55,72 @@ Within each folder, scripts are numbered in the order they are run (`S1`, `S2`, 
 
 ### Containers
 
-The scripts expect these images in `~/script_definitivi/singularity/sif/`. Please cite these tools if you use the pipeline.
+Every tool used for the data descriptor runs from an Apptainer image built from a definition file in [`containers/`](containers). The definition files pin the tool versions reported in the article (see [`containers/README.md`](containers/README.md)). Please cite these tools if you use the pipeline.
 
-| Tool | Image | Used by |
-|---|---|---|
-| SeqKit | `seqkit.sif` | Organize/S1_RC, Clean/S1, Coassembly/S1, S1b |
-| fastp | `fastp.sif` | Clean/S2_support |
-| Bowtie 2 | `botwie.sif` | Clean/S6 |
-| MetaPhlAn 4 | `metaphlan4_2_4.sif` | Clean/S7 |
-| sourmash 4.8.4 | `sourmash_4.8.4.sif` | Clust/S1 |
-| MEGAHIT and QUAST | `megahit.sif` | Coassembly/S1_mkassembly |
-| QUAST | `quast.sif` | Coassembly/S1b_checkcontigs |
-| bwa-mem2, SAMtools | `MainBioinfo.sif` | Coassembly/S2, S6 |
-| SemiBin2 | `semibin2.sif` | ScriptBinning/SemiBin2 |
-| MetaBAT2 | `metabat.sif` | ScriptBinning/metabat2 |
-| VAMB | `Vamb.sif` | ScriptBinning/vamb, VambPP |
-| Binny (conda env `binny`) | `conda.sif` | ScriptBinning/binny |
-| Binette 1.1.2 with CheckM2 | `binette_1.1.2.sif` | Coassembly/S4 |
-| CheckM2 | `checkm2.sif` | Coassembly/S5_Check |
-| dRep | `Drep2.sif` | Coassembly/S5_Drep, S5_Drepx2, S6_Drepx2 |
-| strobealign | `strobealign.sif` | Coassembly/S6 |
-| CoverM | `coverm.sif` | Coassembly/S6 |
+The scripts look for the images in `~/script_definitivi/singularity/sif/`, under the file names in the first column. Some definition files are used for more than one image name.
 
-`Clust/S2.R` runs in any R installation or container that has tidyverse.
+| Image the scripts call | Build from | Tools | Used by |
+|---|---|---|---|
+| `seqkit.sif` | `qc.def` | SeqKit | Organize/S1_RC, Clean/S1, Coassembly/S1_mkassembly, S1b |
+| `fastp.sif` | `qc.def` | fastp | Clean/S2_support |
+| `botwie.sif` | `host_removal.def` | Bowtie 2, SAMtools | Clean/S6 |
+| `sourmash_4.8.4.sif` | `sourmash.def` | sourmash | Clust/S1 |
+| any R with tidyverse | `r.def` | R, tidyverse | Clust/S2.R |
+| `megahit.sif` | `megahit.def` | MEGAHIT | Coassembly/S1_mkassembly |
+| `quast.sif` | `quast.def` | QUAST | Coassembly/S1b_checkcontigs, and the QUAST step of S1_mkassembly (see below) |
+| `MainBioinfo.sif` | `mapping.def` | bwa-mem2, SAMtools | Coassembly/S2, S6 |
+| `strobealign.sif` | `mapping.def` | strobealign | Coassembly/S6 |
+| `metabat.sif` | `metabat2.def` | MetaBAT2 | ScriptBinning/metabat2 |
+| `semibin2.sif` | `semibin2.def` | SemiBin2 | ScriptBinning/SemiBin2 |
+| `Vamb.sif` | `vamb.def` | VAMB | ScriptBinning/vamb, VambPP |
+| `binette_1.1.2.sif` | `binette.def` | Binette, CheckM2, DIAMOND | Coassembly/S4 |
+| `checkm2.sif` | `checkm2.def` | CheckM2, DIAMOND | Coassembly/S5_Check |
+| `Drep2.sif` | `drep.def` | dRep, Mash, FastANI | Coassembly/S5_Drep, S5_Drepx2, S6_Drepx2 |
+| `coverm.sif` | `coverm.def` | CoverM | Coassembly/S6 |
+| (no script) | `gtdbtk.def` | GTDB-Tk | taxonomy of the final MAGs |
+| (no script) | `metapresence.def` | MetaPresence | presence/absence of each MAG per sample |
+
+To build all the images under the names the scripts expect:
+
+```bash
+SIF=~/script_definitivi/singularity/sif
+mkdir -p "$SIF"
+while read -r image def; do
+    apptainer build "$SIF/$image" "containers/$def"
+done <<'LIST'
+seqkit.sif qc.def
+fastp.sif qc.def
+botwie.sif host_removal.def
+sourmash_4.8.4.sif sourmash.def
+megahit.sif megahit.def
+quast.sif quast.def
+MainBioinfo.sif mapping.def
+strobealign.sif mapping.def
+metabat.sif metabat2.def
+semibin2.sif semibin2.def
+Vamb.sif vamb.def
+binette_1.1.2.sif binette.def
+checkm2.sif checkm2.def
+Drep2.sif drep.def
+coverm.sif coverm.def
+LIST
+apptainer build "$SIF/gtdbtk.sif" containers/gtdbtk.def
+apptainer build "$SIF/metapresence.sif" containers/metapresence.def
+apptainer build "$SIF/r.sif" containers/r.def
+```
+
+`Coassembly/S1_mkassembly.sh` runs QUAST (`quast.py`) from `megahit.sif`, because on the original server both tools were in that image. `megahit.def` contains MEGAHIT and SeqKit only, so with images built from `containers/`, change `megahit.sif` to `quast.sif` on the `quast.py` line of that script.
+
+Two optional steps are not part of the data descriptor and have no definition file: MetaPhlAn 4 (`metaphlan4_2_4.sif`, Clean/S7) and Binny (`conda.sif`, ScriptBinning/binny).
 
 ### Databases
 
 | Database | Location under `HardBioinfo/` | Notes |
 |---|---|---|
 | Host genome(s), Bowtie 2 index | `DatBasesForProgram/genome/<name>/index.*` | one subfolder per genome; reads are filtered against each one in turn |
-| MetaPhlAn | `metaphlan_db/` | install once before running `Clean/S7.sh` (command below) |
+| MetaPhlAn (optional) | `metaphlan_db/` | install once before running `Clean/S7.sh` (command below) |
 | CheckM2 | `DatBasesForProgram/checkm2_db/CheckM2_database/` | `Coassembly/S4_Binnette.sh` downloads it if it is missing |
+| GTDB | any directory | release R226, for GTDB-Tk; bind it into the container and set `GTDBTK_DATA_PATH` (see [`containers/README.md`](containers/README.md)) |
 
 ```bash
 apptainer exec --bind "$HOME/HardBioinfo:$HOME/HardBioinfo" \
