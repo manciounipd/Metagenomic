@@ -1,0 +1,14 @@
+Bootstrap: docker
+From: ecogenomic/gtdbtk:2.6.1
+
+%labels
+    Author Enrico Mancin
+    Description Taxonomic classification: GTDB-Tk 2.6.1 (official image; includes Prodigal, HMMER, pplacer, skani)
+
+%environment
+    export LC_ALL=C.UTF-8
+    # The GTDB reference data (release 226) are not included: download them and run with
+    #   apptainer exec --bind /path/to/release226:/db --env GTDBTK_DATA_PATH=/db gtdbtk.sif gtdbtk ...
+
+%runscript
+    exec gtdbtk "$@"

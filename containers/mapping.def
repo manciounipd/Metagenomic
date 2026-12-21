@@ -1,0 +1,20 @@
+Bootstrap: docker
+From: mambaorg/micromamba:1.5.10
+
+%labels
+    Author Enrico Mancin
+    Description Read mapping to block assemblies and to the MAG catalogue: bwa-mem2 2.3, strobealign 0.17.0, SAMtools 1.23
+
+%post
+    set -eu
+    export MAMBA_ROOT_PREFIX=/opt/conda
+    micromamba install -y -p /opt/conda -c conda-forge -c bioconda --strict-channel-priority \
+        bwa-mem2=2.3 strobealign=0.17.0 samtools=1.23
+    micromamba clean -a -y
+
+%environment
+    export LC_ALL=C.UTF-8
+    export PATH=/opt/conda/bin:$PATH
+
+%runscript
+    exec "$@"

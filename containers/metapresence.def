@@ -1,0 +1,22 @@
+Bootstrap: docker
+From: mambaorg/micromamba:1.5.10
+
+%labels
+    Author Enrico Mancin
+    Description MAG presence/absence calling: MetaPresence (GitHub MetabioinfomicsLab/metapresence, commit 11af7b3)
+
+%post
+    set -eu
+    export MAMBA_ROOT_PREFIX=/opt/conda
+    micromamba install -y -p /opt/conda -c conda-forge -c bioconda --strict-channel-priority \
+        python=3.10 numpy pysam git
+    git clone https://github.com/MetabioinfomicsLab/metapresence.git /opt/metapresence
+    cd /opt/metapresence && git checkout 11af7b391e28cc37685f06c91ca35ec3cab38e62
+    micromamba clean -a -y
+
+%environment
+    export LC_ALL=C.UTF-8
+    export PATH=/opt/conda/bin:/opt/metapresence:$PATH
+
+%runscript
+    exec "$@"

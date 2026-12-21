@@ -1,0 +1,20 @@
+Bootstrap: docker
+From: mambaorg/micromamba:1.5.10
+
+%labels
+    Author Enrico Mancin
+    Description Assembly statistics: QUAST 5.3.0
+
+%post
+    set -eu
+    export MAMBA_ROOT_PREFIX=/opt/conda
+    micromamba install -y -p /opt/conda -c conda-forge -c bioconda --strict-channel-priority \
+        quast=5.3.0
+    micromamba clean -a -y
+
+%environment
+    export LC_ALL=C.UTF-8
+    export PATH=/opt/conda/bin:$PATH
+
+%runscript
+    exec "$@"
