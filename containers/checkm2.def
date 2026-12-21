@@ -1,0 +1,20 @@
+Bootstrap: docker
+From: mambaorg/micromamba:1.5.10
+
+%labels
+    Author Enrico Mancin
+    Description MAG quality: CheckM2 1.1.0, DIAMOND 2.1.11
+
+%post
+    set -eu
+    export MAMBA_ROOT_PREFIX=/opt/conda
+    micromamba install -y -p /opt/conda -c conda-forge -c bioconda --strict-channel-priority \
+        checkm2=1.1.0 diamond=2.1.11
+    micromamba clean -a -y
+
+%environment
+    export LC_ALL=C.UTF-8
+    export PATH=/opt/conda/bin:$PATH
+
+%runscript
+    exec "$@"

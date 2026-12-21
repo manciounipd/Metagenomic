@@ -1,0 +1,20 @@
+Bootstrap: docker
+From: mambaorg/micromamba:1.5.10
+
+%labels
+    Author Enrico Mancin
+    Description Host and human read removal: Bowtie2 2.5.5, SAMtools 1.23
+
+%post
+    set -eu
+    export MAMBA_ROOT_PREFIX=/opt/conda
+    micromamba install -y -p /opt/conda -c conda-forge -c bioconda --strict-channel-priority \
+        bowtie2=2.5.5 samtools=1.23
+    micromamba clean -a -y
+
+%environment
+    export LC_ALL=C.UTF-8
+    export PATH=/opt/conda/bin:$PATH
+
+%runscript
+    exec "$@"
