@@ -256,7 +256,7 @@ bash Coassembly/S1_mkassembly.sh 101 102 103
 | `S2a_putmag.sh` | Like `Clust/S3.sh`, but links each sample's reads into `Blocco<N>/<sample>/` (symlinks) instead of merging them | |
 | `S2_mappingReadsOnContig.sh` | Indexes the contigs with bwa-mem2, maps each sample of the block, sorts and indexes the BAM files, and logs the alignment rate | `s*_on_final.sorted.bam`, `logs_indexing/alignment_rate.txt` |
 | `S3_binningOrchestrazione.sh` | Runs the binners in `ScriptBinning/`: SemiBin2, MetaBAT2, then VAMB (the Binny call is commented out). A binner is skipped when its output folder is already filled for all the given blocks | `Bin_SemiBin/`, `Bin_MetaBAT2/`, `Bin_VAMB/` |
-| `S4_Binnette.sh` | Binette refinement of the MetaBAT2 and SemiBin2 bins (VAMB bins are not used). Blocks that already have results are skipped | `Binette/final_bins/*.fa` |
+| `S4_Binnette.sh` | Binette refinement of the MetaBAT2, SemiBin2 and VAMB bins. Blocks that already have results are skipped | `Binette/final_bins/*.fa` |
 | `S5_Check.sh` | No arguments: set `START_BLOCK` and `N_BLOCKS` (last block) in the script. CheckM2 on the Binette bins; blocks with empty or header-less FASTA files are skipped | `CheckM2/quality_report.tsv` |
 | `S5_Drep.sh FROM TO` | Links the Binette bins of blocks FROM–TO (renamed `Blocco<N>_<bin>.fa`) and dereplicates them with dRep: 95 % ANI, completeness ≥ 40 %, contamination ≤ 20 % | `Drep/drep_<FROM>_<TO>/drep_out/` |
 | `S5_Drepx2.sh` | No arguments. Pools the genomes kept by every `drep_*` run and dereplicates them again: completeness ≥ 50 %, contamination ≤ 20 % | `Drep/DrepxDrep/drepfinal/` |

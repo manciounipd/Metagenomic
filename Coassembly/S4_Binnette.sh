@@ -75,6 +75,7 @@ export CHECKM2DB="/mnt/nfs/home/enrico.mancin/HardBioinfo/DatBasesForProgram/che
 
 apptainer exec "${Binnette}" binette -d "$out_MetaBat/" \
           "$out_SemiBin/output_bins/" \
+          "$out_VAMB/bins/" \
       -c "$fasta" \
       -t "$Threads" \
       -o "$binette_out"
